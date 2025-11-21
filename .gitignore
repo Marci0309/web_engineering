@@ -1,0 +1,86 @@
+# -----------------------
+# Python / Flask
+# -----------------------
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.pdb
+*.pytest_cache/
+*.coverage
+*.egg-info/
+.venv/
+venv/
+env/
+.web/
+.web-build/
+instance/
+
+# VSCode settings
+.vscode/
+
+# -----------------------
+# OS files
+# -----------------------
+.DS_Store
+Thumbs.db
+
+# -----------------------
+# Logs
+# -----------------------
+*.log
+logs/
+nohup.out
+
+# -----------------------
+# Environment files
+# -----------------------
+.env
+*.env
+
+# -----------------------
+# Docker
+# -----------------------
+# Don't ignore Dockerfiles or docker-compose.yml!
+# But ignore build artifacts:
+**/__pycache__/
+**/.mypy_cache/
+**/.pytest_cache/
+**/db/*.db.lock
+docker-data/
+docker-volumes/
+docker-compose.override.yml
+
+# -----------------------
+# Node / Frontend
+# (in case you add tooling later)
+# -----------------------
+node_modules/
+dist/
+build/
+
+# -----------------------
+# Data files (optional)
+# -----------------------
+# If you want your local DB not in git:
+backend/db/*.csv
+backend/db/*.sqlite
+backend/db/*.db
+
+# But keep CLEANED files:
+!backend/db/transactions_clean.csv
+
+# If your dataset is large:
+
+backend/db/users_data.csv
+backend/db/train_fraud_labels.json
+backend/db/transactions_clean.csv
+cards_data.csv
+transactions_clean.csv
+backend/db/*.csv
+backend/db/*.sqlite
+backend/db/*.db
+
+backend/db/users_data.csv
+backend/db/train_fraud_labels.json
+backend/db/transactions_clean.csv

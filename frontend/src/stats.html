@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Statistics</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <h1>Statistics</h1>
+  <a href="/">← Back to home</a>
+
+  <div class="grid">
+    <!-- REQ 1.3 -->
+    <div class="box">
+      <h2>Average amount per city</h2>
+      <label>City
+        <input type="text" id="avg-city" placeholder="New York">
+      </label>
+      <label>Year
+        <input type="number" id="avg-year" placeholder="2010">
+      </label>
+      <label>Month
+        <input type="number" id="avg-month" placeholder="1">
+      </label>
+      <button onclick="avgAmountCity()">GET AVERAGE</button>
+    </div>
+
+    <!-- REQ 1.4 -->
+    <div class="box">
+      <h2>Total per day by state</h2>
+      <label>State
+        <input type="text" id="total-state" placeholder="NY">
+      </label>
+      <label>Year
+        <input type="number" id="total-year" placeholder="2010">
+      </label>
+      <label>Month
+        <input type="number" id="total-month" placeholder="11">
+      </label>
+      <label>Batch size
+        <select id="total-batch">
+          <option value="10">10</option>
+          <option value="20">20</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+        </select>
+      </label>
+      <label>Page
+        <input type="number" id="total-page" value="1">
+      </label>
+      <button onclick="totalByDay()">GET TOTALS</button>
+    </div>
+
+    <!-- REQ 1.5 -->
+    <div class="box">
+      <h2>Top / Bottom N transactions</h2>
+      <label>Mode
+        <select id="extreme-mode">
+          <option value="top">top</option>
+          <option value="bottom">bottom</option>
+        </select>
+      </label>
+      <label>N
+        <input type="number" id="extreme-n" value="5">
+      </label>
+      <label>Year
+        <input type="number" id="extreme-year" placeholder="2010">
+      </label>
+      <label>Previous years (optional)
+        <input type="number" id="extreme-prev" placeholder="e.g. 3">
+      </label>
+      <button onclick="extremeTx()">GET</button>
+    </div>
+  </div>
+
+  <h2>Response</h2>
+  <pre id="output">No request yet.</pre>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/stats.js"></script>
+</body>
+</html>

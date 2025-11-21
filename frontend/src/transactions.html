@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Transactions</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <h1>Transactions</h1>
+  <a href="/">← Back to home</a>
+
+  <div class="grid">
+    <!-- REQ 1.1 – CRUD by id -->
+    <div class="box">
+      <h2>Transaction by ID</h2>
+
+      <label>
+        Transaction ID
+        <input type="number" id="tx-id">
+      </label>
+
+      <button onclick="getTransaction()">GET</button>
+      <button onclick="deleteTransaction()">DELETE</button>
+
+      <hr>
+
+      <h3>Create transaction</h3>
+      <small>Timestamp example: 2010-01-01T00:01:00</small>
+
+      <label>Timestamp
+        <input type="text" id="create-timestamp" placeholder="2010-01-01T00:01:00">
+      </label>
+      <label>Client ID
+        <input type="number" id="create-client-id">
+      </label>
+      <label>Card ID
+        <input type="number" id="create-card-id">
+      </label>
+      <label>Amount (USD)
+        <input type="number" step="0.01" id="create-amount">
+      </label>
+      <label>Use chip
+        <input type="text" id="create-use-chip" placeholder="Swipe Transaction">
+      </label>
+      <label>Merchant ID
+        <input type="number" id="create-merchant-id">
+      </label>
+      <label>Merchant city
+        <input type="text" id="create-merchant-city">
+      </label>
+      <label>Merchant state
+        <input type="text" id="create-merchant-state" placeholder="NY">
+      </label>
+      <label>ZIP
+        <input type="text" id="create-zip">
+      </label>
+      <label>MCC
+        <input type="number" id="create-mcc">
+      </label>
+      <label>Is online?
+        <select id="create-is-online">
+          <option value="false">false</option>
+          <option value="true">true</option>
+        </select>
+      </label>
+
+      <button onclick="createTransaction()">CREATE</button>
+
+      <hr>
+
+      <h3>Update transaction</h3>
+      <small>Only filled fields will be updated.</small>
+
+      <label>New amount
+        <input type="number" step="0.01" id="update-amount">
+      </label>
+      <label>New merchant city
+        <input type="text" id="update-merchant-city">
+      </label>
+      <label>New merchant state
+        <input type="text" id="update-merchant-state">
+      </label>
+      <label>New is_online
+        <select id="update-is-online">
+          <option value="">(no change)</option>
+          <option value="false">false</option>
+          <option value="true">true</option>
+        </select>
+      </label>
+
+      <button onclick="updateTransaction()">UPDATE</button>
+    </div>
+
+    <!-- REQ 1.2 – client transactions -->
+    <div class="box">
+      <h2>Client transactions</h2>
+
+      <label>Client ID
+        <input type="number" id="client-id">
+      </label>
+      <label>Year
+        <input type="number" id="client-year" placeholder="2010">
+      </label>
+      <label>Month (1–12)
+        <input type="number" id="client-month" placeholder="1">
+      </label>
+
+      <button onclick="getClientTx()">GET</button>
+      <button onclick="deleteClientTx()">DELETE</button>
+    </div>
+  </div>
+
+  <h2>Response</h2>
+  <pre id="output">No request yet.</pre>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/transactions.js"></script>
+</body>
+</html>
