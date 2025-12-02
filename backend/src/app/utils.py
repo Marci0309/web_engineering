@@ -1,6 +1,32 @@
 # backend/src/app/utils.py
 from flask import request, Response, jsonify
 import pandas as pd
+import math
+
+
+def _clean_nans(value):
+    """
+    Recursively replace pandas/float NaN values with None
+    so that jsonify produces valid JSON (NaN -> null).
+    """
+    # float NaN
+    if isinstance(value, float) and math.isnan(value):
+        return None
+
+    # pandas scalar NaT / NA
+    if isinstance(value, (pd._libs.tslibs.nattype.NaTType, pd._libs.missing.NAType)):
+        return None
+
+    # dict
+    if isinstance(value, dict):
+        return {k: _clean_nans(v) for k, v in value.items()}
+
+    # list / tuple
+    if isinstance(value, (list, tuple)):
+        return [_clean_nans(v) for v in value]
+
+    return value
+
 
 def respond(data):
     """
@@ -34,4 +60,11 @@ def respond(data):
         return Response(csv_data, mimetype="text/csv")
 
     # Default: JSON representation
-    return jsonify(data)
+    # Handle DataFrame separately, then clean NaNs in nested structures
+    if isinstance(data, pd.DataFrame):
+        records = data.where(pd.notna(data), None).to_dict(orient="records")
+        cleaned = _clean_nans(records)
+        return jsonify(cleaned)
+
+    cleaned = _clean_nans(data)
+    return jsonify(cleaned)

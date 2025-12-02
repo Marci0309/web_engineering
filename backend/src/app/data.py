@@ -2,8 +2,7 @@
 from pathlib import Path
 import pandas as pd
 
-# this file = backend/src/app/data.py
-# parents[2] = backend
+# backend/src/app/data.py
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 DB_DIR = BACKEND_DIR / "db"
 
@@ -23,6 +22,7 @@ def _clean_amount(series: pd.Series) -> pd.Series:
 
 
 def preprocess_transactions(chunksize=100_000):
+    """Clean raw CSV into a consistent cleaned CSV once."""
     first = True
 
     for chunk in pd.read_csv(RAW_TX_PATH, chunksize=chunksize):
@@ -38,7 +38,10 @@ def preprocess_transactions(chunksize=100_000):
         chunk["zip"] = chunk["zip"].astype(str).str.replace(".0", "", regex=False)
 
         chunk["amount"] = _clean_amount(chunk["amount"])
+
+        # convert timestamp
         chunk["timestamp"] = pd.to_datetime(chunk["date"])
+
         chunk["is_online"] = (chunk["merchant_city"] == "ONLINE") | (
             chunk["merchant_state"] == "ONLINE"
         )
@@ -69,13 +72,22 @@ def preprocess_transactions(chunksize=100_000):
 
 
 def load_transactions():
+    """Load cleaned transactions and ensure timestamp is datetime."""
     global transactions_df
-    df = pd.read_csv(CLEAN_TX_PATH, parse_dates=["timestamp"])
+    df = pd.read_csv(
+        CLEAN_TX_PATH,
+        parse_dates=["timestamp"],  # ensures correct dtype
+    )
     df.set_index("id", inplace=True)
     transactions_df = df
 
 
 def save_transactions():
+    """Save the global transactions dataframe back to CSV."""
     global transactions_df
     df_to_save = transactions_df.reset_index()
-    df_to_save.to_csv(CLEAN_TX_PATH, index=False)
+    df_to_save.to_csv(
+        CLEAN_TX_PATH,
+        index=False,
+        date_format="%Y-%m-%dT%H:%M:%S",  # consistent, clean ISO
+    )

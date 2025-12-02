@@ -1,60 +1,77 @@
 # backend/src/app/routes_transactions.py
 from flask import Blueprint, request
-from .data import transactions_df, save_transactions
+from . import data
 from .utils import respond
 import pandas as pd
+from pandas.api.types import is_datetime64_any_dtype as is_datetime
 
 bp = Blueprint("transactions", __name__)
 
 
 @bp.get("/transactions/<int:tx_id>")
 def get_transaction(tx_id):
-    if tx_id not in transactions_df.index:
-        return respond({"error": "Transaction not found"}), 404
+    df = data.transactions_df
 
-    row = transactions_df.loc[tx_id]
-    data = row.to_dict()
-    data["id"] = tx_id
-    data["timestamp"] = row["timestamp"].isoformat()
-    return respond(data)
+    if df is None or tx_id not in df.index:
+        return respond({"error": "Transaction not found", "id": tx_id}), 404
+
+    # work on a copy so we can safely tweak the timestamp
+    row = df.loc[tx_id].copy()
+
+    # ensure timestamp is datetimelike
+    ts = pd.to_datetime(row["timestamp"], errors="coerce")
+
+    out = row.to_dict()
+    out["id"] = int(tx_id)
+
+    if ts is not None and not pd.isna(ts):
+        # proper datetime → ISO string
+        out["timestamp"] = ts.isoformat()
+    else:
+        # fallback: either None or the original value as string
+        val = row["timestamp"]
+        out["timestamp"] = None if val is None else str(val)
+
+    return respond(out)
 
 
 @bp.post("/transactions")
 def create_transaction():
-    data = request.get_json() or {}
+    body = request.get_json() or {}
 
     required = [
         "timestamp", "client_id", "card_id", "amount", "use_chip",
         "merchant_id", "merchant_city", "merchant_state", "zip",
         "mcc", "is_online",
     ]
-    missing = [f for f in required if f not in data]
+    missing = [f for f in required if f not in body]
     if missing:
         return respond({"error": "Missing fields", "fields": missing}), 400
 
     try:
-        ts = pd.to_datetime(data["timestamp"])
+        ts = pd.to_datetime(body["timestamp"])
     except Exception:
         return respond({"error": "Invalid timestamp format"}), 400
 
-    new_id = int(transactions_df.index.max()) + 1
+    df = data.transactions_df
+    new_id = int(df.index.max()) + 1 if len(df) > 0 else 1
 
     row = {
         "timestamp": ts,
-        "client_id": int(data["client_id"]),
-        "card_id": int(data["card_id"]),
-        "amount": float(data["amount"]),
-        "use_chip": data["use_chip"],
-        "merchant_id": int(data["merchant_id"]),
-        "merchant_city": data["merchant_city"],
-        "merchant_state": data["merchant_state"],
-        "zip": str(data["zip"]),
-        "mcc": int(data["mcc"]),
-        "is_online": bool(data["is_online"]),
+        "client_id": int(body["client_id"]),
+        "card_id": int(body["card_id"]),
+        "amount": float(body["amount"]),
+        "use_chip": body["use_chip"],
+        "merchant_id": int(body["merchant_id"]),
+        "merchant_city": body["merchant_city"],
+        "merchant_state": body["merchant_state"],
+        "zip": str(body["zip"]),
+        "mcc": int(body["mcc"]),
+        "is_online": bool(body["is_online"]),
     }
 
-    transactions_df.loc[new_id] = row
-    save_transactions()
+    data.transactions_df.loc[new_id] = row
+    data.save_transactions()
 
     out = row.copy()
     out["id"] = new_id
@@ -64,15 +81,15 @@ def create_transaction():
 
 @bp.put("/transactions/<int:tx_id>")
 def update_transaction(tx_id):
-    if tx_id not in transactions_df.index:
+    if tx_id not in data.transactions_df.index:
         return respond({"error": "Transaction not found"}), 404
 
-    row = transactions_df.loc[tx_id].copy()
-    data = request.get_json() or {}
+    row = data.transactions_df.loc[tx_id].copy()
+    body = request.get_json() or {}
 
     def maybe(field, cast=None):
-        if field in data:
-            row[field] = cast(data[field]) if cast else data[field]
+        if field in body:
+            row[field] = cast(body[field]) if cast else body[field]
 
     try:
         maybe("timestamp", pd.to_datetime)
@@ -90,8 +107,8 @@ def update_transaction(tx_id):
     maybe("mcc", int)
     maybe("is_online", bool)
 
-    transactions_df.loc[tx_id] = row
-    save_transactions()
+    data.transactions_df.loc[tx_id] = row
+    data.save_transactions()
 
     out = row.to_dict()
     out["id"] = tx_id
@@ -101,18 +118,30 @@ def update_transaction(tx_id):
 
 @bp.delete("/transactions/<int:tx_id>")
 def delete_transaction(tx_id):
-    if tx_id not in transactions_df.index:
+    if tx_id not in data.transactions_df.index:
         return respond({"error": "Transaction not found"}), 404
 
-    transactions_df.drop(index=tx_id, inplace=True)
-    save_transactions()
+    data.transactions_df.drop(index=tx_id, inplace=True)
+    data.save_transactions()
 
     return respond({"deleted_id": tx_id})
 
 
+def _ensure_timestamp_datetime(df: pd.DataFrame) -> pd.DataFrame:
+    """Ensure df['timestamp'] is datetime before using .dt."""
+    if not df.empty and not is_datetime(df["timestamp"]):
+        df = df.copy()
+        df["timestamp"] = pd.to_datetime(df["timestamp"], errors="coerce")
+    return df
+
+
 @bp.get("/clients/<int:client_id>/transactions")
 def get_client_transactions(client_id):
-    df = transactions_df[transactions_df["client_id"] == client_id]
+    # work on a copy so we don't accidentally mutate the global df
+    df = data.transactions_df[data.transactions_df["client_id"] == client_id].copy()
+
+    # make absolutely sure timestamp is datetime here
+    df["timestamp"] = pd.to_datetime(df["timestamp"], errors="coerce")
 
     year = request.args.get("year", type=int)
     month = request.args.get("month", type=int)
@@ -128,6 +157,7 @@ def get_client_transactions(client_id):
     return respond(records)
 
 
+
 @bp.delete("/clients/<int:client_id>/transactions")
 def delete_client_transactions(client_id):
     year = request.args.get("year", type=int)
@@ -136,17 +166,21 @@ def delete_client_transactions(client_id):
     if not (year and month):
         return respond({"error": "year and month required"}), 400
 
+    # work on a copy, enforce datetime
+    df = data.transactions_df.copy()
+    df["timestamp"] = pd.to_datetime(df["timestamp"], errors="coerce")
+
     mask = (
-        (transactions_df["client_id"] == client_id)
-        & (transactions_df["timestamp"].dt.year == year)
-        & (transactions_df["timestamp"].dt.month == month)
+        (df["client_id"] == client_id)
+        & (df["timestamp"].dt.year == year)
+        & (df["timestamp"].dt.month == month)
     )
 
-    to_delete = transactions_df[mask]
+    to_delete = df[mask]
     count = int(to_delete.shape[0])
 
-    transactions_df.drop(index=to_delete.index, inplace=True)
-    save_transactions()
+    data.transactions_df.drop(index=to_delete.index, inplace=True)
+    data.save_transactions()
 
     return respond({
         "client_id": client_id,
