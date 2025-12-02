@@ -7,6 +7,7 @@
 </head>
 <body>
   <h1>Transactions</h1>
+  <p>Inspect, create, update or delete individual transactions, and filter by client.</p>
   <a href="/">← Back to home</a>
 
   <div class="grid">
@@ -16,7 +17,7 @@
 
       <label>
         Transaction ID
-        <input type="number" id="tx-id">
+        <input type="number" id="tx-id" placeholder="7475332">
       </label>
 
       <button onclick="getTransaction()">GET</button>
@@ -94,15 +95,16 @@
     <!-- REQ 1.2 – client transactions -->
     <div class="box">
       <h2>Client transactions</h2>
+      <p>Fetch or delete all transactions for a given client in a specific month.</p>
 
       <label>Client ID
-        <input type="number" id="client-id">
+        <input type="number" id="client-id" placeholder="361">
       </label>
       <label>Year
         <input type="number" id="client-year" placeholder="2010">
       </label>
       <label>Month (1–12)
-        <input type="number" id="client-month" placeholder="1">
+        <input type="number" id="client-month" placeholder="2">
       </label>
 
       <button onclick="getClientTx()">GET</button>
